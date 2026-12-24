@@ -4,7 +4,7 @@ import olteniaRaw from "../../data/regions/oltenia.json";
 import munteniaRaw from "../../data/regions/muntenia.json";
 import moldovaRaw from "../../data/regions/moldova.json";
 import dobrogeaRaw from "../../data/regions/dobrogea.json";
-import marginimeaRaw from "../../data/drafts/marginimea-sibiului.json";
+import marginimeaRaw from "../../data/regions/marginimea-sibiului.json";
 import { regionContentSchema, type RegionContent, type RegionId } from "@/types/region";
 
 const rawData: Record<RegionId, unknown> = {
