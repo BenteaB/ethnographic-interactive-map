@@ -16,6 +16,9 @@
   cursor: pointer;
   transition: fill-opacity 120ms ease-in-out;
 }
+.leafletMap :global(.leaflet-interactive):focus {
+  outline: none;
+}
 
 .leafletMap :global(.leaflet-control-zoom a) {
   border-radius: 0;
