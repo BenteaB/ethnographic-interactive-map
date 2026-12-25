@@ -21,8 +21,10 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const { status: _status, confidence: _confidence, extractedFrom: _extractedFrom, notes: _notes, ...published } =
-    draft;
+  const PUBLISH_IGNORE_KEYS = ["status", "confidence", "extractedFrom", "notes"];
+  const published = Object.fromEntries(
+    Object.entries(draft).filter(([key]) => !PUBLISH_IGNORE_KEYS.includes(key))
+  );
   const validated = subzoneContentSchema.parse(published);
 
   await fs.mkdir(paths.subzonesDir, { recursive: true });

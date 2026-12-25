@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 import type { MediaAsset, SourceCitation } from "../../src/types/region.ts";
-import { normalizeRegionName } from "../lib/paths.ts";
+import { normalizeRegionName } from "../../src/lib/normalize.ts";
 import { fetchCached } from "./fetch.ts";
 
 export type EtnomonMonument = {
