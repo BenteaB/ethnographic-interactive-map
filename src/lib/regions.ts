@@ -16,7 +16,7 @@ import moldovaEn from "../../data/regions/en/moldova.json";
 import dobrogeaEn from "../../data/regions/en/dobrogea.json";
 import bucovinaEn from "../../data/regions/en/bucovina.json";
 import maramuresEn from "../../data/regions/en/maramures.json";
-import marginimeaEn from "../../data/drafts/marginimea-sibiului.json"; // Need to translate marginimea too eventually
+import marginimeaEn from "../../data/regions/en/marginimea-sibiuluiEn.json";
 
 import { regionContentSchema, type RegionContent, type RegionId } from "@/types/region";
 import { Language } from "@/lib/i18n";
