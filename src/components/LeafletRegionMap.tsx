@@ -10,8 +10,7 @@ import {
   type RegionFeatureCollection,
   type RegionFeatureProperties
 } from "@/lib/romaniaGeo";
-import type { RegionId as EthnographicRegionId } from "@/types/region"; 
-import type { RegionSelectionContext } from "@/types/region"; 
+import type { RegionId as EthnographicRegionId, RegionSelectionContext } from "@/types/region";
 import styles from "./Map.module.css";
 
 type RegionMapProps = {
@@ -28,6 +27,7 @@ function MapEvents({ onClear }: { onClear: () => void }) {
   return null;
 }
 
+const NARROW_SCREEN_QUERY = "(max-width: 899px)";
 const romaniaBounds: LatLngBoundsExpression = [
   [43.3, 20.6],
   [48.6, 29.9]
@@ -35,14 +35,14 @@ const romaniaBounds: LatLngBoundsExpression = [
 
 /**
  * Pure style generator that relies on CSS variables for design consistency.
- * This is defined outside the component to avoid unnecessary re-creation.
+ * Defined outside the component to avoid unnecessary re-creation.
  */
 function getFeatureStyle(
   isInMacroRegion: boolean,
   isHistoricalSelected: boolean,
   isHistoricalHovered: boolean
 ): PathOptions {
-  // Priority 1: Selected Historical Region
+  // Priority 1: Selected historical region
   if (isHistoricalSelected) {
     return {
       color: "var(--map-stroke-active)",
@@ -52,7 +52,7 @@ function getFeatureStyle(
     };
   }
 
-  // Priority 2: Hovered Historical Region
+  // Priority 2: Hovered historical region
   if (isHistoricalHovered) {
     return {
       color: "var(--map-stroke-active)",
@@ -78,7 +78,7 @@ function getFeatureStyle(
     weight: 0.5,
     fillColor: "transparent",
     fillOpacity: 0
-  };
+  }
 }
 
 export function LeafletRegionMap({
@@ -90,17 +90,14 @@ export function LeafletRegionMap({
   const [regionGeo, setRegionGeo] = useState<RegionFeatureCollection | null>(null);
   const [hoveredRegionId, setHoveredRegionId] = useState<EthnographicRegionId | null>(null);
   const [hoveredHistoricalRegion, setHoveredHistoricalRegion] = useState<string | null>(null);
-  const [isNarrowScreen, setIsNarrowScreen] = useState(false); // State to track screen width
+  const [isNarrowScreen, setIsNarrowScreen] = useState(false);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(max-width: 899px)"); // Matches the breakpoint from CSS
+    const mediaQuery = window.matchMedia(NARROW_SCREEN_QUERY);
     const updateViewport = () => setIsNarrowScreen(mediaQuery.matches);
-
-    updateViewport(); // Set initial state
-    mediaQuery.addEventListener("change", updateViewport); // Listen for changes
-
-    // Correct cleanup: removeEventListener expects the exact same event type and listener function
-    return () => mediaQuery.removeEventListener("change", updateViewport); 
+    updateViewport();
+    mediaQuery.addEventListener("change", updateViewport);
+    return () => mediaQuery.removeEventListener("change", updateViewport);
   }, []);
 
   useEffect(() => {
@@ -118,10 +115,6 @@ export function LeafletRegionMap({
     };
   }, []);
 
-  /**
-   * Memoize the style function to prevent expensive map-wide recalculations
-   * unless the relevant selection or hover state actually changes.
-   */
   const mapStyle = useCallback(
     (feature: Feature | undefined) => {
       const props = feature?.properties as RegionFeatureProperties | undefined;
@@ -129,13 +122,13 @@ export function LeafletRegionMap({
         return getFeatureStyle(false, false, false);
       }
 
-      // 1. Is it part of the currently selected historical region?
+      // 1. Selected historical region
       const isSelectedHistorical = props.historicalRegion === selectedContext?.subzone;
 
-      // 2. Is it part of the currently hovered historical region?
+      // 2. Hovered historical region
       const isHoveredHistorical = props.historicalRegion === hoveredHistoricalRegion;
 
-      // 3. Is it part of the macro-region (Transilvania, etc.)?
+      // 3. Macro-region (Transilvania, etc.)
       const isInMacroRegion = props.regionId === selectedRegionId || props.regionId === hoveredRegionId;
 
       return getFeatureStyle(isInMacroRegion, isSelectedHistorical, isHoveredHistorical);
@@ -153,7 +146,7 @@ export function LeafletRegionMap({
         maxZoom={9}
         maxBounds={romaniaBounds}
         zoomControl
-        scrollWheelZoom={!isNarrowScreen} // Conditionally enable/disable zoom
+        scrollWheelZoom={!isNarrowScreen}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -167,12 +160,11 @@ export function LeafletRegionMap({
             style={mapStyle}
             onEachFeature={(feature: Feature, layer: Layer) => {
               const props = feature.properties as RegionFeatureProperties;
-              
+
               if (props.regionId !== "unmapped") {
                 const { name, regionId, county, historicalRegion } = props;
                 const countyLabel = county.replaceAll("_", " ");
 
-                // Prioritize Historical Region in tooltip
                 layer.bindTooltip(`<strong>${historicalRegion}</strong><br/>${name} (${countyLabel})`, {
                   direction: "center",
                   permanent: false,
@@ -183,7 +175,6 @@ export function LeafletRegionMap({
                 layer.on({
                   click: (e) => {
                     L.DomEvent.stopPropagation(e);
-                    // Pass historicalRegion as the subzone to ensure grouping works
                     onSelectRegion(regionId, {
                       county: countyLabel,
                       subzone: historicalRegion

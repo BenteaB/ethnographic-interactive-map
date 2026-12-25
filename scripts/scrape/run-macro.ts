@@ -31,8 +31,15 @@ async function loadPublishedSubzonesForMacro(macroId: RegionId) {
 
 async function aggregateMacro(macroId: RegionId, force: boolean): Promise<void> {
   const regionPath = path.join(paths.regionsDir, `${macroId}.json`);
-  const existingRaw = await fs.readFile(regionPath, "utf8");
-  const existing = regionContentSchema.parse(JSON.parse(existingRaw));
+
+  let existing: RegionContent | undefined;
+  try {
+    const existingRaw = await fs.readFile(regionPath, "utf8");
+    existing = regionContentSchema.parse(JSON.parse(existingRaw));
+  } catch {
+    console.error(`Region file not found: ${regionPath}. Create it before running scrape:macro.`);
+    return;
+  }
 
   if (!force && existing.games.length > 1) {
     console.log(`Skipping ${macroId}: macro content already has multiple items. Use --force to overwrite.`);
@@ -47,10 +54,7 @@ async function aggregateMacro(macroId: RegionId, force: boolean): Promise<void> 
 
   const aggregated: RegionContent = {
     ...existing,
-    summary: subzones
-      .map((subzone) => subzone.summary)
-      .slice(0, 3)
-      .join(" "),
+    summary: subzones.map((subzone) => subzone.summary).slice(0, 3).join(" "),
     games: subzones.flatMap((subzone) => subzone.games).slice(0, 8),
     costumes: subzones.flatMap((subzone) => subzone.costumes).slice(0, 8),
     traditions: subzones.flatMap((subzone) => subzone.traditions).slice(0, 12),
