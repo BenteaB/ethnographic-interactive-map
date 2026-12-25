@@ -47,7 +47,7 @@ const countyMetaSchema = z.object({
 });
 
 export const countyToRegion: Record<string, CountyMeta> = z
-  .record(countyMetaSchema)
+  .record(z.string(), countyMetaSchema)
   .parse(countyToRegionData);
 
 function normalizeCountyName(value: string): string {
