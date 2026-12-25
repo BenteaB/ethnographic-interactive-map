@@ -7,7 +7,6 @@ import dobrogeaRaw from "../../data/regions/dobrogea.json";
 import bucovinaRaw from "../../data/regions/bucovina.json";
 import maramuresRaw from "../../data/regions/maramures.json";
 import marginimeaRaw from "../../data/regions/marginimea-sibiului.json";
-import { regionContentSchema, type RegionContent, type RegionId } from "@/types/region";
 
 import transilvaniaEn from "../../data/regions/en/transilvania.json";
 import banatEn from "../../data/regions/en/banat.json";
