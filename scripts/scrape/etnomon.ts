@@ -33,29 +33,93 @@ function resolveImageSrc(rawSrc: string | undefined): string | undefined {
   return `${ETNOMON_ORIGIN}${rawSrc.startsWith("/") ? rawSrc : `/${rawSrc}`}`;
 }
 
+type ColumnMap = {
+  num: number;
+  name: number;
+  localName: number;
+  museum: number;
+  provenance: number;
+  zone: number;
+  ethnicity: number;
+  dating: number;
+};
+
+const FALLBACK_COLUMN_MAP: ColumnMap = {
+  num: 0,
+  name: 2,
+  localName: 3,
+  museum: 4,
+  provenance: 5,
+  zone: 6,
+  ethnicity: 7,
+  dating: 8
+};
+
+const HEADER_KEYWORDS: Record<keyof ColumnMap, string[]> = {
+  num: ["număr", "numar", "nr.", "id"],
+  name: ["name", "denumire", "monument"],
+  localName: ["local", "localitate"],
+  museum: ["muzeu", "museum"],
+  provenance: ["proveniență", "provenance"],
+  zone: ["zona", "zone"],
+  ethnicity: ["etnie", "ethnicitate"],
+  dating: ["data", "dată", "epoch"]
+};
+
+function inferColumnIndices($: ReturnType<typeof cheerio.load>): ColumnMap | null {
+  const headerCells = $("table.table thead tr").first().find("th, td");
+  if (headerCells.length === 0) return null;
+
+  const headerTexts = Array.from(headerCells).map((h) =>
+    $(h).text().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim()
+  );
+
+  const findIndex = (keywords: string[]): number => {
+    for (let i = 0; i < headerTexts.length; i++) {
+      if (keywords.some((kw) => headerTexts[i].includes(kw))) return i;
+    }
+    return -1;
+  };
+
+  const candidate: Partial<ColumnMap> = {};
+  const entries = Object.entries(HEADER_KEYWORDS) as [keyof ColumnMap, string[]][];
+  for (const [field, keywords] of entries) {
+    candidate[field] = findIndex(keywords);
+  }
+
+  const isValid = entries.every(([field]) => candidate[field] !== undefined && candidate[field]! >= 0);
+  return isValid ? (candidate as ColumnMap) : null;
+}
+
 function parseMonumentTable(html: string): EtnomonMonument[] {
   const $ = cheerio.load(html);
   const monuments: EtnomonMonument[] = [];
+
+  const inferred = inferColumnIndices($);
+  if (!inferred) {
+    console.warn("ETNOMON: table headers not recognized; falling back to positional column mapping.");
+  }
+  const columnMap = inferred ?? FALLBACK_COLUMN_MAP;
 
   $("table.table tr").each((_index, row) => {
     const $row = $(row);
     const cells = $row.find("td");
     if (cells.length < 8) return;
 
-    const numText = $(cells[0]).text().replace(/\s/g, "");
+    const numText = $(cells[columnMap.num]).text().replace(/\s/g, "");
     if (!numText || Number.isNaN(Number(numText))) return;
 
-    const imageSrc = resolveImageSrc($row.find("td.img img").attr("src"));
+    const cellText = (idx: number) => $(cells[idx]).text().replace(/\s+/g, " ").trim();
 
     monuments.push({
-      name: $(cells[2]).text().replace(/\s+/g, " ").trim(),
-      localName: $(cells[3]).text().replace(/\s+/g, " ").trim(),
-      museum: $(cells[4]).text().replace(/\s+/g, " ").trim(),
-      provenance: $(cells[5]).text().replace(/\s+/g, " ").trim(),
-      zone: $(cells[6]).text().replace(/\s+/g, " ").trim(),
-      ethnicity: $(cells[7]).text().replace(/\s+/g, " ").trim(),
-      dating: $(cells[8]).text().replace(/\s+/g, " ").trim(),
-      imageSrc
+      name: cellText(columnMap.name),
+      localName: cellText(columnMap.localName),
+      museum: cellText(columnMap.museum),
+      provenance: cellText(columnMap.provenance),
+      zone: cellText(columnMap.zone),
+      ethnicity: cellText(columnMap.ethnicity),
+      dating: cellText(columnMap.dating),
+      imageSrc: resolveImageSrc($row.find("td.img img").attr("src"))
     });
   });
 
